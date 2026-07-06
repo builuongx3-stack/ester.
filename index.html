@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Game tương tác: Ester - Lipit</title>
+<style>
+  :root{--bg:#0f172a;--card:#111827;--primary:#38bdf8;--accent:#22c55e;--danger:#ef4444;--text:#e5e7eb;--muted:#94a3b8;--yellow:#facc15;}
+  *{box-sizing:border-box} body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:radial-gradient(circle at top,#1e3a8a 0,#0f172a 45%,#020617 100%);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .app{width:min(1050px,100%);background:rgba(15,23,42,.92);border:1px solid rgba(148,163,184,.25);border-radius:28px;box-shadow:0 25px 80px rgba(0,0,0,.45);overflow:hidden}
+  header{padding:26px 30px;background:linear-gradient(135deg,rgba(56,189,248,.20),rgba(34,197,94,.10));border-bottom:1px solid rgba(148,163,184,.18);display:flex;gap:18px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+  h1{margin:0;font-size:30px}.sub{color:var(--muted);margin-top:6px}.pill{border:1px solid rgba(56,189,248,.35);padding:10px 14px;border-radius:999px;color:#bae6fd;background:rgba(14,165,233,.08);font-weight:700}
+  main{padding:28px}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:22px}.panel{background:rgba(17,24,39,.78);border:1px solid rgba(148,163,184,.18);border-radius:22px;padding:22px}
+  .progress{height:12px;background:#1f2937;border-radius:999px;overflow:hidden;margin:16px 0}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--accent));transition:.35s}
+  .qno{color:#7dd3fc;font-weight:800}.question{font-size:23px;font-weight:750;line-height:1.45;margin:12px 0 18px}.options{display:grid;gap:12px}.option{width:100%;text-align:left;border:1px solid rgba(148,163,184,.22);background:#0b1220;color:var(--text);border-radius:16px;padding:15px 16px;font-size:17px;cursor:pointer;transition:.18s}.option:hover{transform:translateY(-2px);border-color:var(--primary);background:#111c30}.option.correct{background:rgba(34,197,94,.18);border-color:var(--accent)}.option.wrong{background:rgba(239,68,68,.18);border-color:var(--danger)}.option:disabled{cursor:not-allowed;opacity:.9}
+  .feedback{margin-top:18px;padding:16px;border-radius:16px;background:#0b1220;border-left:5px solid var(--primary);display:none;line-height:1.55}.feedback b{color:#fde68a}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.btn{border:0;border-radius:14px;padding:13px 18px;font-weight:800;cursor:pointer;color:#06202d;background:linear-gradient(135deg,#67e8f9,#22c55e)}.btn.secondary{background:#334155;color:#e5e7eb}.btn:disabled{opacity:.45;cursor:not-allowed}
+  .scorebox{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.stat{background:#0b1220;border:1px solid rgba(148,163,184,.18);border-radius:18px;padding:16px;text-align:center}.num{font-size:32px;font-weight:900;color:#7dd3fc}.label{color:var(--muted);font-size:14px}.badge{font-size:72px;text-align:center;margin:8px}.review{max-height:430px;overflow:auto;padding-right:6px}.review-item{border-bottom:1px dashed rgba(148,163,184,.25);padding:12px 0}.good{color:#86efac}.bad{color:#fca5a5}.hidden{display:none!important}
+  @media(max-width:850px){.grid{grid-template-columns:1fr} h1{font-size:24px}.question{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div><h1>🎮 Đấu trường Hóa học: Ester - Lipit</h1><div class="sub">Chọn đáp án, nghe âm thanh Ting/Buzz, xem giải thích và nhận xét cuối bài.</div></div>
+  <div class="pill">THPT • Ester</div>
+</header>
+<main>
+<div id="start" class="panel">
+  <h2>Luật chơi</h2>
+  <p>Mỗi câu trả lời đúng được <b>10 điểm</b>. Sau khi chọn đáp án, hệ thống sẽ phát âm thanh, hiển thị đáp án đúng và giải thích ngắn gọn.</p>
+  <button class="btn" onclick="startGame()">Bắt đầu làm bài</button>
+</div>
+<div id="game" class="grid hidden">
+  <section class="panel">
+    <div class="qno" id="qno"></div><div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="question" id="question"></div><div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="btns"><button class="btn" id="nextBtn" onclick="nextQuestion()" disabled>Câu tiếp theo</button><button class="btn secondary" onclick="restart()">Làm lại</button></div>
+  </section>
+  <aside class="panel"><div class="badge">🧪</div><div class="scorebox">
+    <div class="stat"><div class="num" id="score">0</div><div class="label">Điểm</div></div>
+    <div class="stat"><div class="num" id="correct">0</div><div class="label">Câu đúng</div></div>
+    <div class="stat"><div class="num" id="wrong">0</div><div class="label">Câu sai</div></div>
+    <div class="stat"><div class="num" id="remain">12</div><div class="label">Còn lại</div></div>
+  </div></aside>
+</div>
+<div id="result" class="panel hidden"></div>
+</main>
+</div>
+<script>
+const questions = [
+{q:'Vinyl acetate có công thức là', o:['CH₃COOCH₃','C₂H₅COOCH₃','HCOOC₂H₅','CH₃COOCH=CH₂'], a:3, e:'Vinyl acetate là ester của acetic acid và vinyl alcohol, có công thức CH₃COOCH=CH₂.'},
+{q:'Ester nào sau đây có công thức phân tử C₅H₁₀O₂?', o:['Ethyl ethanoate','Propyl methanoate','Phenyl ethanoate','Isopropyl ethanoate'], a:3, e:'Isopropyl ethanoate có công thức CH₃COOCH(CH₃)₂, tổng cộng C₅H₁₀O₂.'},
+{q:'Tính chất vật lí nào sau đây của ester là không đúng?', o:['Các ester có phân tử khối thấp và trung bình là chất lỏng ở nhiệt độ phòng.','Các ester có phân tử khối lớn đều là chất lỏng ở nhiệt độ phòng.','Ester thường nhẹ hơn nước và ít tan trong nước.','Một số ester có mùi thơm của hoa, quả chín.'], a:1, e:'Ester phân tử khối lớn thường là chất rắn hoặc sáp, không phải đều là chất lỏng.'},
+{q:'Xà phòng hóa CH₃CH₂COOCH₃ trong dung dịch NaOH đun nóng, thu được muối có công thức cấu tạo là', o:['CH₃ONa','CH₃CH₂COONa','CH₃COONa','HCOONa'], a:1, e:'CH₃CH₂COOCH₃ + NaOH → CH₃CH₂COONa + CH₃OH.'},
+{q:'Ester nào sau đây có phản ứng tráng bạc?', o:['HCOOCH₃','CH₃COOCH₃','CH₃COOC₂H₅','C₂H₅COOCH₃'], a:0, e:'Ester của formic acid, dạng HCOOR, có khả năng tham gia phản ứng tráng bạc.'},
+{q:'Đun nóng acetic acid với methanol, xúc tác H₂SO₄ đặc, nóng tạo thành ester có tên gọi là', o:['ethyl formate','ethyl acetate','methyl formate','methyl acetate'], a:3, e:'CH₃COOH + CH₃OH ⇌ CH₃COOCH₃ + H₂O. Sản phẩm là methyl acetate.'},
+{q:'Số đồng phân ester ứng với công thức phân tử C₄H₈O₂ là', o:['5','2','4','6'], a:2, e:'Có 4 ester: HCOOCH₂CH₂CH₃, HCOOCH(CH₃)₂, CH₃COOC₂H₅, C₂H₅COOCH₃.'},
+{q:'Dãy chất được sắp xếp theo chiều tăng dần nhiệt độ sôi là', o:['HCOOCH₃, CH₃CH₂OH, CH₃COOH','CH₃COOH, HCOOCH₃, CH₃CH₂OH','CH₃COOH, CH₃CH₂OH, HCOOCH₃','CH₃CH₂OH, CH₃COOH, HCOOCH₃'], a:0, e:'Ester không tạo liên kết hydrogen liên phân tử mạnh như alcohol; carboxylic acid có nhiệt độ sôi cao nhất do tạo dimer.'},
+{q:'Trường hợp nào tạo ra sản phẩm là alcohol và muối sodium của carboxylic acid?', o:['HCOOCH=CHCH₃ + NaOH','CH₃COOCH₂CH=CH₂ + NaOH','CH₃COOCH=CH₂ + NaOH','CH₃COOC₆H₅ + NaOH'], a:1, e:'CH₃COOCH₂CH=CH₂ thủy phân kiềm tạo CH₃COONa và alcohol allylic CH₂=CHCH₂OH.'},
+{q:'Chất nào khi đun nóng với dung dịch NaOH thu được sản phẩm có aldehyde?', o:['CH₃–COO–CH₂–CH=CH₂','CH₃–COO–C(CH₃)=CH₂','CH₂=CH–COO–CH₂–CH₃','CH₃–COO–CH=CH–CH₃'], a:3, e:'Ester có nhóm –O–CH=CH–CH₃ sau thủy phân tạo enol, enol chuyển hóa thành aldehyde tương ứng.'},
+{q:'Ester X có CTPT C₄H₈O₂. Thủy phân X thu được sodium propionate và alcohol Y. Công thức của Y là', o:['C₃H₅(OH)₃','C₂H₅OH','C₃H₇OH','CH₃OH'], a:3, e:'Muối sodium propionate là C₂H₅COONa, nên ester ban đầu là C₂H₅COOCH₃; alcohol Y là CH₃OH.'},
+{q:'X có CTPT C₉H₁₀O₂, chứa vòng benzene. Đun nóng X với NaOH dư thu được hỗn hợp hai muối. CTCT của X là', o:['CH₃-COO-CH₂-C₆H₅','HCOO-CH₂-CH₂-C₆H₅','CH₃-CH₂-COO-C₆H₅','HCOO-CH₂-C₆H₄-CH₃'], a:2, e:'Ester phenyl propionate thủy phân kiềm tạo sodium propionate và sodium phenoxide, tức hai muối.'}
+];
+let i=0, score=0, correct=0, wrong=0, picked=[];
+function beep(type){const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(), g=ctx.createGain(); o.connect(g); g.connect(ctx.destination); if(type==='ok'){o.frequency.setValueAtTime(880,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(1320,ctx.currentTime+.13);}else{o.frequency.setValueAtTime(180,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(80,ctx.currentTime+.22);} g.gain.setValueAtTime(.001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.25,ctx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.28);o.start();o.stop(ctx.currentTime+.3)}
+function startGame(){document.getElementById('start').classList.add('hidden');document.getElementById('game').classList.remove('hidden');showQ()}
+function showQ(){let x=questions[i];document.getElementById('qno').textContent=`Câu ${i+1}/${questions.length}`;document.getElementById('bar').style.width=(i/questions.length*100)+'%';document.getElementById('question').innerHTML=x.q;document.getElementById('feedback').style.display='none';document.getElementById('nextBtn').disabled=true;document.getElementById('remain').textContent=questions.length-i;let opt=document.getElementById('options');opt.innerHTML='';x.o.forEach((t,k)=>{let b=document.createElement('button');b.className='option';b.innerHTML=String.fromCharCode(65+k)+'. '+t;b.onclick=()=>choose(k,b);opt.appendChild(b);});}
+function choose(k){let x=questions[i], btns=[...document.querySelectorAll('.option')];btns.forEach(b=>b.disabled=true);btns[x.a].classList.add('correct');let ok=k===x.a;if(!ok) btns[k].classList.add('wrong'); ok?(score+=10,correct++,beep('ok')):(wrong++,beep('bad')); picked.push({q:x.q, chosen:k, ok, ans:x.a, e:x.e, opts:x.o}); document.getElementById('score').textContent=score;document.getElementById('correct').textContent=correct;document.getElementById('wrong').textContent=wrong;let fb=document.getElementById('feedback');fb.style.display='block';fb.innerHTML=(ok?'✅ <b>Chính xác!</b>':'❌ <b>Chưa đúng.</b>')+` Đáp án đúng: <b>${String.fromCharCode(65+x.a)}. ${x.o[x.a]}</b><br>${x.e}`;document.getElementById('nextBtn').disabled=false;}
+function nextQuestion(){i++; if(i<questions.length) showQ(); else finish();}
+function finish(){document.getElementById('game').classList.add('hidden');document.getElementById('bar').style.width='100%';let pct=Math.round(correct/questions.length*100);let comment=pct>=85?'Xuất sắc! Em nắm rất chắc kiến thức ester.':pct>=65?'Khá tốt! Cần luyện thêm các dạng thủy phân ester đặc biệt.':pct>=45?'Cần cố gắng hơn, nên ôn lại tính chất và phản ứng xà phòng hóa ester.':'Em cần học lại phần lí thuyết cơ bản và làm lại bài một lần nữa.';let html=`<h2>🏁 Kết quả</h2><p><b>Điểm:</b> ${score}/${questions.length*10} &nbsp; | &nbsp; <b>Đúng:</b> ${correct} &nbsp; | &nbsp; <b>Sai:</b> ${wrong} &nbsp; | &nbsp; <b>Tỉ lệ:</b> ${pct}%</p><h3>Nhận xét:</h3><p>${comment}</p><button class="btn" onclick="restart()">Làm lại</button><h3>Đáp án & giải thích</h3><div class="review">`; picked.forEach((r,idx)=>{html+=`<div class="review-item"><b>Câu ${idx+1}.</b> ${r.q}<br><span class="${r.ok?'good':'bad'}">Em chọn: ${String.fromCharCode(65+r.chosen)}. ${r.opts[r.chosen]}</span><br><b>Đáp án:</b> ${String.fromCharCode(65+r.ans)}. ${r.opts[r.ans]}<br><i>${r.e}</i></div>`}); html+='</div>'; let rs=document.getElementById('result');rs.innerHTML=html;rs.classList.remove('hidden');}
+function restart(){i=0;score=0;correct=0;wrong=0;picked=[];['score','correct','wrong'].forEach(id=>document.getElementById(id).textContent='0');document.getElementById('result').classList.add('hidden');document.getElementById('game').classList.remove('hidden');showQ()}
+</script>
+</body>
+</html>
